@@ -64,17 +64,10 @@ export const navigationItems = [
 
   // INSIGHTS
   {
-    id: "reports",
-    label: "Reports",
-    path: "/reports",
-    icon: BarChart3,
-    group: "INSIGHTS",
-  },
-  {
-    id: "analytics",
-    label: "Analytics",
+    id: "analytics-hub",
+    label: "Analytics Hub",
     path: "/analytics",
-    icon: Activity,
+    icon: BarChart3,
     group: "INSIGHTS",
   },
 

@@ -14,8 +14,7 @@ const CustomersPage = lazy(() => import("./pages/CustomersPage.jsx"));
 const PipelinePage = lazy(() => import("./pages/PipelinePage.jsx"));
 const TasksPage = lazy(() => import("./pages/TasksPage.jsx"));
 const CommunicationsPage = lazy(() => import("./pages/CommunicationsPage.jsx"));
-const ReportsPage = lazy(() => import("./pages/ReportsPage.jsx"));
-const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage.jsx"));
+const AnalyticsHubPage = lazy(() => import("./pages/AnalyticsHubPage.jsx"));
 const CampaignsPage = lazy(() => import("./pages/CampaignsPage.jsx"));
 const UsersPage = lazy(() => import("./pages/UsersPage.jsx"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage.jsx"));
@@ -38,8 +37,7 @@ function App() {
               <Route path="/pipeline" element={<PipelinePage />} />
               <Route path="/tasks" element={<TasksPage />} />
               <Route path="/communications" element={<CommunicationsPage />} />
-              <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/analytics" element={<AnalyticsHubPage />} />
               <Route path="/users" element={<UsersPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
