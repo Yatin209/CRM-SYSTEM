@@ -1,93 +1,64 @@
-
 import { Router } from "express";
-
-import { authenticate } from "../middlewares/auth.js";
-
+import { authenticate, authorize } from "../middlewares/auth.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { successResponse, errorResponse } from "../utils/apiResponse.js";
 import {
   sendEmail,
   addInternalNote,
   getLeadHistory,
   getCustomerHistory,
 } from "../services/communicationActions.js";
+
 const router = Router();
 
+// RBAC-02: Lead-related communications should follow the same role boundary as Lead access
+const leadAccessRoles = ["Administrator", "Manager", "Sales Executive"];
+
 router.use(authenticate);
-router.post("/send-email", async (req, res) => {
-  try {
+
+// Send email - only roles with lead access can send emails to leads
+router.post(
+  "/send-email",
+  authorize(...leadAccessRoles),
+  asyncHandler(async (req, res) => {
     const communication = await sendEmail({
       ...req.body,
-
       user: req.user,
     });
+    return successResponse(res, "Email sent successfully", communication);
+  })
+);
 
-    res.status(200).json({
-      success: true,
-
-      message: "Email sent successfully",
-
-      data: communication,
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-
-      message: err.message,
-    });
-  }
-});
-router.post("/internal-note", async (req, res) => {
-  try {
+// Internal note - only roles with lead access
+router.post(
+  "/internal-note",
+  authorize(...leadAccessRoles),
+  asyncHandler(async (req, res) => {
     const note = await addInternalNote({
       ...req.body,
-
       user: req.user,
     });
+    return successResponse(res, "Internal note added", note, {}, 201);
+  })
+);
 
-    res.status(201).json({
-      success: true,
-
-      data: note,
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-
-      message: err.message,
-    });
-  }
-});
-router.get("/lead/:leadId/history", async (req, res) => {
-  try {
+// Lead history - only roles with lead access
+router.get(
+  "/lead/:leadId/history",
+  authorize(...leadAccessRoles),
+  asyncHandler(async (req, res) => {
     const history = await getLeadHistory(req.params.leadId);
+    return successResponse(res, "Lead history retrieved", history);
+  })
+);
 
-    res.json({
-      success: true,
-
-      data: history,
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-
-      message: err.message,
-    });
-  }
-});
-router.get("/customer/:customerId/history", async (req, res) => {
-  try {
+// Customer history - accessible to all authenticated users
+router.get(
+  "/customer/:customerId/history",
+  asyncHandler(async (req, res) => {
     const history = await getCustomerHistory(req.params.customerId);
+    return successResponse(res, "Customer history retrieved", history);
+  })
+);
 
-    res.json({
-      success: true,
-
-      data: history,
-    });
-  } catch (err) {
-    res.status(500).json({
-      success: false,
-
-      message: err.message,
-    });
-  }
-});
 export default router;

@@ -1,5 +1,4 @@
-import { KeyRound, Palette, Save } from "lucide-react";
-import Button from "../components/common/Button.jsx";
+import { KeyRound, Palette } from "lucide-react";
 import PageHeader from "../components/common/PageHeader.jsx";
 import ThemeToggle from "../components/common/ThemeToggle.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -11,7 +10,7 @@ function SettingsPage() {
 
   return (
     <div className="page-stack">
-      <PageHeader title="Settings" eyebrow="Workspace controls" actions={<Button icon={Save}>Save Changes</Button>} />
+      <PageHeader title="Settings" eyebrow="Workspace controls" />
 
       <section className="settings-grid">
         <article className="surface settings-panel">

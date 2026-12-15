@@ -51,7 +51,7 @@ export const PERMISSIONS = {
   [ROLES.SUPPORT]: [
     "dashboard",
     "customers",
-    "campaigns",
+    // RBAC-01: Removed "campaigns" - Customer Support doesn't have backend access
     "tasks",
     "communications",
     "settings",

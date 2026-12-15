@@ -1,5 +1,5 @@
 import { Download, Edit2, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Badge from "../components/common/Badge.jsx";
 import Button from "../components/common/Button.jsx";
 import DataTable from "../components/common/DataTable.jsx";
@@ -33,28 +33,29 @@ function TasksPage() {
     });
   }, [debouncedQuery, status, tasks]);
 
-  const handleStatusChange = (task, newStatus) => {
+  // QUAL-08: Wrap handlers in useCallback to fix useMemo dependency warnings
+  const handleStatusChange = useCallback((task, newStatus) => {
     updateTask(task.id, { status: newStatus });
-  };
+  }, [updateTask]);
 
-  const handleEdit = (task) => {
+  const handleEdit = useCallback((task) => {
     setEditingTask(task);
-  };
+  }, []);
 
-  const handleDelete = async (taskId) => {
+  const handleDelete = useCallback(async (taskId) => {
     await deleteTask(taskId);
-  };
+  }, [deleteTask]);
 
-  const isTaskAssignee = (task) => {
+  const isTaskAssignee = useCallback((task) => {
     return task.assignee === user?.name || task.assignee === user?.email;
-  };
+  }, [user]);
 
   function handleExport() {
     const ts = new Date().toISOString().slice(0, 10);
     downloadCsv(`nexacrm-tasks-${ts}.csv`, tasks, users);
   }
 
-  // Define columns dynamically based on user role
+  // QUAL-03: Fix stale closure by adding all dependencies to useMemo
   const columns = useMemo(() => {
     const baseColumns = [
       {
@@ -134,7 +135,7 @@ function TasksPage() {
     }
 
     return baseColumns;
-  }, [isAdmin]);
+  }, [isAdmin, handleStatusChange, handleEdit, handleDelete, isTaskAssignee]);
 
   return (
     <div className="page-stack">

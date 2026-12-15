@@ -40,8 +40,27 @@ function buildMongoQuery(params, searchable) {
 export function createGenericService({ collectionName, Model, searchable = [] }) {
   return {
     async list(params = {}) {
-      const page = Math.max(Number(params.page || 1), 1);
-      const limit = Math.min(Math.max(Number(params.limit || 20), 1), 100);
+      // QUAL-11: Add pagination parameter validation
+      let page = Number(params.page || 1);
+      let limit = Number(params.limit || 20);
+      
+      // Validate page is a positive integer
+      if (!Number.isInteger(page) || page < 1) {
+        const error = new Error("Page must be a positive integer");
+        error.statusCode = 400;
+        throw error;
+      }
+      
+      // Validate limit is a positive integer and within bounds
+      if (!Number.isInteger(limit) || limit < 1) {
+        const error = new Error("Limit must be a positive integer");
+        error.statusCode = 400;
+        throw error;
+      }
+      
+      // Enforce maximum limit to prevent performance issues
+      limit = Math.min(limit, 100);
+      
       const sort = params.sort || "-createdAt";
 
       if (isMongoReady()) {

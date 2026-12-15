@@ -122,6 +122,16 @@ export const moveLeadStage = asyncHandler(async (req, res) => {
 // as the Pipeline board.
 export const updateLead = asyncHandler(async (req, res) => {
   try {
+    // Get the existing lead to check if owner is changing
+    const existingLead = await leadService.getById(req.params.id);
+    if (!existingLead) {
+      const error = new Error("Lead not found");
+      error.statusCode = 404;
+      throw error;
+    }
+    
+    const isOwnerChanging = req.body.ownerId && req.body.ownerId !== existingLead.ownerId;
+    
     if (req.body.status !== undefined) {
       const { status, ...rest } = req.body;
       if (Object.keys(rest).length) {
@@ -142,7 +152,8 @@ export const updateLead = asyncHandler(async (req, res) => {
       } else {
         await recordActivity({ resourceName: "Lead", action: "updated", record: lead, req, describe: describeLead });
       }
-      if (req.body.ownerId) {
+      // Notify assignee if owner is changing to a different person
+      if (isOwnerChanging) {
         await notifyAssignee(lead, req.user?.sub);
       }
       return successResponse(res, "Lead updated", { ...lead, customer, removedCustomerId });
@@ -155,7 +166,8 @@ export const updateLead = asyncHandler(async (req, res) => {
       throw error;
     }
     await recordActivity({ resourceName: "Lead", action: "updated", record, req, describe: describeLead });
-    if (req.body.ownerId) {
+    // Notify assignee if owner is changing to a different person
+    if (isOwnerChanging) {
       await notifyAssignee(record, req.user?.sub);
     }
     return successResponse(res, "Lead updated", record);

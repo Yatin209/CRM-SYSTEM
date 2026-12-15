@@ -26,9 +26,25 @@ export const logout = asyncHandler(async (req, res) => {
 });
 
 export const forgotPassword = asyncHandler(async (req, res) => {
-  const token = await createPasswordReset(req.body.email);
-  const data = env.nodeEnv === "production" ? {} : { resetToken: token };
-  return successResponse(res, "Password reset request accepted", data);
+  try {
+    // Attempt to create password reset
+    await createPasswordReset(req.body.email);
+  } catch (err) {
+    // Silent fail - don't reveal whether email exists
+    // Log error internally but return success to user
+    if (err.statusCode !== 404) {
+      // Re-throw non-404 errors (server errors, etc.)
+      throw err;
+    }
+  }
+  
+  // Always return the same success message regardless of whether email exists
+  // This prevents user enumeration attacks
+  return successResponse(
+    res, 
+    "If that email address is registered, you will receive password reset instructions shortly.",
+    {}
+  );
 });
 
 export const reset = asyncHandler(async (req, res) => {

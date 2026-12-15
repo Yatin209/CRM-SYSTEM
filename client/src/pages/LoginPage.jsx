@@ -1,5 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, LockKeyhole, LogIn, Mail, Sparkles, ShieldCheck } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  LogIn,
+  Mail,
+  Sparkles,
+  ShieldCheck,
+} from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -10,7 +18,10 @@ import { useAuth } from "../context/AuthContext.jsx";
 
 const schema = z.object({
   email: z.string().min(1, "Email is required").email("Invalid email format"),
-  password: z.string().min(1, "Password is required").min(8, "Minimum 8 characters"),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .min(8, "Minimum 8 characters"),
   remember: z.boolean().optional(),
 });
 
@@ -22,7 +33,13 @@ export default function LoginPage() {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } = useForm({
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm({
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "", remember: false },
   });
@@ -33,18 +50,22 @@ export default function LoginPage() {
 
   function onSubmit(values) {
     setLoading(true);
-    try { if (login(values)) navigate("/dashboard", { replace: true }); }
-    finally { setLoading(false); }
+    try {
+      if (login(values)) navigate("/dashboard", { replace: true });
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <main className="login-screen">
       <div className="login-bg-pattern" aria-hidden="true" />
       <section className="login-panel">
-
         {/* Brand */}
         <div className="login-brand">
-          <span className="login-brand-icon"><Sparkles size={22} /></span>
+          <span className="login-brand-icon">
+            <Sparkles size={22} />
+          </span>
           <div>
             <strong>NexaCRM</strong>
             <small>Customer Relationship Management</small>
@@ -52,26 +73,43 @@ export default function LoginPage() {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit(onSubmit)} className="login-form" noValidate>
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="login-form"
+          noValidate
+        >
           <h1>Welcome back</h1>
           <p className="login-sub">Sign in to your workspace</p>
 
           <FormField label="Email Address" error={errors.email}>
             <div className="input-with-icon">
               <Mail size={16} />
-              <input {...register("email")} type="email" placeholder="you@company.com"
-                autoComplete="email" autoFocus />
+              <input
+                {...register("email")}
+                type="email"
+                placeholder="you@company.com"
+                autoComplete="email"
+                autoFocus
+              />
             </div>
           </FormField>
 
           <FormField label="Password" error={errors.password}>
             <div className="input-with-icon password-input-wrapper">
               <LockKeyhole size={16} />
-              <input {...register("password")} type={showPw ? "text" : "password"}
-                placeholder="••••••••" autoComplete="current-password" />
-              <button type="button" className="icon-toggle"
-                onClick={() => setShowPw(p => !p)}
-                aria-label={showPw ? "Hide" : "Show"} tabIndex={-1}>
+              <input
+                {...register("password")}
+                type={showPw ? "text" : "password"}
+                placeholder="••••••••"
+                autoComplete="current-password"
+              />
+              <button
+                type="button"
+                className="icon-toggle"
+                onClick={() => setShowPw((p) => !p)}
+                aria-label={showPw ? "Hide" : "Show"}
+                tabIndex={-1}
+              >
                 {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
@@ -84,23 +122,30 @@ export default function LoginPage() {
                 <input type="checkbox" {...register("remember")} />
                 <span>Remember me</span>
               </label>
-              {remember && <p className="remember-hint">Stay signed in on this device</p>}
+              {remember && (
+                <p className="remember-hint">Stay signed in on this device</p>
+              )}
             </div>
-            <Link to="/forgot-password" className="link-text">Forgot password?</Link>
+            <Link to="/forgot-password" className="link-text">
+              Forgot password?
+            </Link>
           </div>
 
-          <Button type="submit" icon={loading ? undefined : LogIn} className="w-100"
-            disabled={loading || isSubmitting}>
-            {loading || isSubmitting
-              ? <><span className="spinner" />Signing in…</>
-              : "Sign In"}
+          <Button
+            type="submit"
+            icon={loading ? undefined : LogIn}
+            className="w-100"
+            disabled={loading || isSubmitting}
+          >
+            {loading || isSubmitting ? (
+              <>
+                <span className="spinner" />
+                Signing in…
+              </>
+            ) : (
+              "Sign In"
+            )}
           </Button>
-
-          {/* Security note */}
-          <div className="security-note">
-            <ShieldCheck size={13} />
-            Secure encrypted login · Protected by JWT Authentication
-          </div>
         </form>
 
         {/* Dev-only demo credentials */}
@@ -110,13 +155,19 @@ export default function LoginPage() {
             <p className="demo-hint">Click a role to auto-fill</p>
             <div className="role-pills">
               {[
-                { label: "Admin",   email: "admin@nexacrm.com" },
+                { label: "Admin", email: "admin@nexacrm.com" },
                 { label: "Manager", email: "manager@nexacrm.com" },
-                { label: "Sales",   email: "sales@nexacrm.com" },
+                { label: "Sales", email: "sales@nexacrm.com" },
                 { label: "Support", email: "support@nexacrm.com" },
               ].map(({ label, email }) => (
-                <button key={email} type="button"
-                  onClick={() => { setValue("email", email); setValue("password", "Nexa@123"); }}>
+                <button
+                  key={email}
+                  type="button"
+                  onClick={() => {
+                    setValue("email", email);
+                    setValue("password", "Nexa@123");
+                  }}
+                >
                   {label}
                 </button>
               ))}

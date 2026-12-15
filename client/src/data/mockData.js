@@ -242,16 +242,6 @@ export const initialTasks = [
 
 export const initialCommunications = [
   {
-    id: "comm_4001",
-    type: "Call",
-    subject: "Budget approval discussion",
-    receiverName: "Kabir Khan",
-    linkedTo: "Finaxis Capital",
-    owner: "Mira Shah",
-    date: dayjs().subtract(1, "day").format("YYYY-MM-DD"),
-    outcome: "Commercial terms accepted",
-  },
-  {
     id: "comm_4002",
     type: "Email",
     subject: "Demo summary and scope",
@@ -260,26 +250,6 @@ export const initialCommunications = [
     owner: "Rohan Iyer",
     date: dayjs().subtract(2, "day").format("YYYY-MM-DD"),
     outcome: "Technical evaluation started",
-  },
-  {
-    id: "comm_4003",
-    type: "WhatsApp",
-    subject: "Renewal reminder",
-    receiverName: "Harsh Patel",
-    linkedTo: "Astra Foods",
-    owner: "Rohan Iyer",
-    date: dayjs().subtract(3, "day").format("YYYY-MM-DD"),
-    outcome: "Awaiting finance sign-off",
-  },
-  {
-    id: "comm_4004",
-    type: "Ticket",
-    subject: "SLA escalation",
-    receiverName: "Meera Thomas",
-    linkedTo: "NorthStar Travel",
-    owner: "Kavya Nair",
-    date: dayjs().subtract(4, "day").format("YYYY-MM-DD"),
-    outcome: "Root cause shared",
   }
 ];
 

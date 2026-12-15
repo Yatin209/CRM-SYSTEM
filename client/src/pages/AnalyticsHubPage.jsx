@@ -1,4 +1,3 @@
-import dayjs from "dayjs";
 import {
   Bar,
   BarChart,
@@ -34,7 +33,6 @@ function AnalyticsHubPage() {
     tasks,
     communications,
     metrics,
-    users = [],
   } = crmData;
 
   const [activeTab, setActiveTab] = useState("overview");
@@ -231,9 +229,15 @@ function AnalyticsHubPage() {
                 <span>Stage progression across current leads</span>
               </div>
               <ResponsiveContainer width="100%" height={320}>
-                <BarChart data={funnelData} margin={{ left: -12, right: 12 }}>
+                <BarChart data={funnelData} margin={{ left: -12, right: 12, bottom: 50 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" />
+                  <XAxis 
+                    dataKey="name" 
+                    angle={-45} 
+                    textAnchor="end" 
+                    height={80}
+                    interval={0}
+                  />
                   <YAxis />
                   <Tooltip formatter={(value) => formatNumber(value)} />
                   <Bar dataKey="value" name="Lead Count" radius={[6, 6, 0, 0]}>

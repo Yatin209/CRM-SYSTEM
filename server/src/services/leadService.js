@@ -4,11 +4,71 @@ import Customer from "../models/Customer.js";
 import Lead from "../models/Lead.js";
 import { createGenericService } from "./genericService.js";
 
-export const leadService = createGenericService({
+const baseLeadService = createGenericService({
   collectionName: "leads",
   Model: Lead,
   searchable: ["name", "company", "email", "owner", "source"]
 });
+
+// FUNC-03: Add duplicate email detection for leads
+export const leadService = {
+  ...baseLeadService,
+
+  async create(payload, actorId) {
+    const email = (payload.email || "").toLowerCase().trim();
+
+    if (email) {
+      // Check for duplicate email in leads
+      if (isMongoReady()) {
+        const existing = await Lead.findOne({ email });
+        if (existing) {
+          const error = new Error("A lead with this email already exists");
+          error.statusCode = 409;
+          throw error;
+        }
+      } else {
+        const existing = findOneMemory("leads", (l) => (l.email || "").toLowerCase() === email);
+        if (existing) {
+          const error = new Error("A lead with this email already exists");
+          error.statusCode = 409;
+          throw error;
+        }
+      }
+    }
+
+    return baseLeadService.create({ ...payload, email }, actorId);
+  },
+
+  async update(id, payload, actorId) {
+    if (payload.email) {
+      const email = payload.email.toLowerCase().trim();
+      
+      // Check for duplicate email in other leads
+      if (isMongoReady()) {
+        const existing = await Lead.findOne({ email, _id: { $ne: id } });
+        if (existing) {
+          const error = new Error("A lead with this email already exists");
+          error.statusCode = 409;
+          throw error;
+        }
+      } else {
+        const existing = findOneMemory(
+          "leads",
+          (l) => (l.email || "").toLowerCase() === email && l.id !== id
+        );
+        if (existing) {
+          const error = new Error("A lead with this email already exists");
+          error.statusCode = 409;
+          throw error;
+        }
+      }
+      
+      payload = { ...payload, email };
+    }
+    
+    return baseLeadService.update(id, payload, actorId);
+  }
+};
 
 function buildCustomerPayload(lead, actorId) {
   return {

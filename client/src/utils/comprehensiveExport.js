@@ -3,6 +3,21 @@ import { prepareCsvData, toCSV } from "./csvExport.js";
 import { formatCurrency, formatNumber } from "./formatters.js";
 
 /**
+ * HTML escape function to prevent XSS attacks
+ * Escapes &, <, >, ", ', and / characters
+ */
+function escapeHtml(unsafe) {
+  if (unsafe === null || unsafe === undefined) return '';
+  return String(unsafe)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;")
+    .replace(/\//g, "&#x2F;");
+}
+
+/**
  * Generate comprehensive CSV export with all CRM data
  */
 export function exportAllDataToCSV(crmData) {
@@ -13,7 +28,6 @@ export function exportAllDataToCSV(crmData) {
     campaigns = [],
     communications = [],
     users = [],
-    analytics = {},
     metrics = {},
   } = crmData;
 
@@ -165,7 +179,6 @@ export function generateComprehensiveHTMLReport(crmData) {
     tasks = [],
     campaigns = [],
     communications = [],
-    users = [],
     analytics = {},
     metrics = {},
   } = crmData;
@@ -353,12 +366,12 @@ export function generateComprehensiveHTMLReport(crmData) {
       <tbody>
         ${customers.slice(0, 50).map((c) => `
           <tr>
-            <td><strong>${c.company || "N/A"}</strong></td>
-            <td>${c.name || "N/A"}</td>
-            <td>${c.email || "N/A"}</td>
-            <td>${c.phone || "N/A"}</td>
-            <td><span class="badge badge-${c.status === "Active" ? "success" : "neutral"}">${c.status || "N/A"}</span></td>
-            <td>${c.owner || "Unassigned"}</td>
+            <td><strong>${escapeHtml(c.company || "N/A")}</strong></td>
+            <td>${escapeHtml(c.name || "N/A")}</td>
+            <td>${escapeHtml(c.email || "N/A")}</td>
+            <td>${escapeHtml(c.phone || "N/A")}</td>
+            <td><span class="badge badge-${c.status === "Active" ? "success" : "neutral"}">${escapeHtml(c.status || "N/A")}</span></td>
+            <td>${escapeHtml(c.owner || "Unassigned")}</td>
           </tr>
         `).join("")}
         ${customers.length > 50 ? `<tr><td colspan="6" class="empty">Showing first 50 of ${customers.length} customers</td></tr>` : ""}
@@ -382,12 +395,12 @@ export function generateComprehensiveHTMLReport(crmData) {
       <tbody>
         ${leads.slice(0, 50).map((l) => `
           <tr>
-            <td><strong>${l.name || "N/A"}</strong></td>
-            <td>${l.company || "N/A"}</td>
-            <td>${l.email || "N/A"}</td>
-            <td><span class="badge badge-info">${l.status || "N/A"}</span></td>
-            <td>${l.source || "N/A"}</td>
-            <td>${l.owner || "Unassigned"}</td>
+            <td><strong>${escapeHtml(l.name || "N/A")}</strong></td>
+            <td>${escapeHtml(l.company || "N/A")}</td>
+            <td>${escapeHtml(l.email || "N/A")}</td>
+            <td><span class="badge badge-info">${escapeHtml(l.status || "N/A")}</span></td>
+            <td>${escapeHtml(l.source || "N/A")}</td>
+            <td>${escapeHtml(l.owner || "Unassigned")}</td>
           </tr>
         `).join("")}
         ${leads.length > 50 ? `<tr><td colspan="6" class="empty">Showing first 50 of ${leads.length} leads</td></tr>` : ""}
@@ -411,12 +424,12 @@ export function generateComprehensiveHTMLReport(crmData) {
       <tbody>
         ${tasks.slice(0, 50).map((t) => `
           <tr>
-            <td><strong>${t.title || "N/A"}</strong></td>
-            <td>${t.relatedTo || "N/A"}</td>
+            <td><strong>${escapeHtml(t.title || "N/A")}</strong></td>
+            <td>${escapeHtml(t.relatedTo || "N/A")}</td>
             <td>${t.dueDate ? dayjs(t.dueDate).format("MMM D, YYYY") : "N/A"}</td>
-            <td><span class="badge badge-${t.priority === "High" ? "danger" : t.priority === "Low" ? "success" : "warning"}">${t.priority || "N/A"}</span></td>
-            <td><span class="badge badge-${t.status === "Completed" ? "success" : "info"}">${t.status || "N/A"}</span></td>
-            <td>${t.assignee || "Unassigned"}</td>
+            <td><span class="badge badge-${t.priority === "High" ? "danger" : t.priority === "Low" ? "success" : "warning"}">${escapeHtml(t.priority || "N/A")}</span></td>
+            <td><span class="badge badge-${t.status === "Completed" ? "success" : "info"}">${escapeHtml(t.status || "N/A")}</span></td>
+            <td>${escapeHtml(t.assignee || "Unassigned")}</td>
           </tr>
         `).join("")}
         ${tasks.length > 50 ? `<tr><td colspan="6" class="empty">Showing first 50 of ${tasks.length} tasks</td></tr>` : ""}
@@ -440,9 +453,9 @@ export function generateComprehensiveHTMLReport(crmData) {
       <tbody>
         ${campaigns.slice(0, 50).map((c) => `
           <tr>
-            <td><strong>${c.name || "N/A"}</strong></td>
-            <td>${c.type || "N/A"}</td>
-            <td><span class="badge badge-${c.status === "Active" ? "success" : c.status === "Paused" ? "warning" : "neutral"}">${c.status || "N/A"}</span></td>
+            <td><strong>${escapeHtml(c.name || "N/A")}</strong></td>
+            <td>${escapeHtml(c.type || "N/A")}</td>
+            <td><span class="badge badge-${c.status === "Active" ? "success" : c.status === "Paused" ? "warning" : "neutral"}">${escapeHtml(c.status || "N/A")}</span></td>
             <td>${c.budget ? formatCurrency(c.budget) : "N/A"}</td>
             <td>${c.startDate ? dayjs(c.startDate).format("MMM D, YYYY") : "N/A"}</td>
             <td>${c.endDate ? dayjs(c.endDate).format("MMM D, YYYY") : "N/A"}</td>
@@ -465,7 +478,7 @@ export function generateComprehensiveHTMLReport(crmData) {
       <tbody>
         ${analytics.leadFunnel.map((f) => `
           <tr>
-            <td><strong>${f.name}</strong></td>
+            <td><strong>${escapeHtml(f.name)}</strong></td>
             <td>${formatNumber(f.value)}</td>
           </tr>
         `).join("")}
@@ -484,7 +497,7 @@ export function generateComprehensiveHTMLReport(crmData) {
       <tbody>
         ${analytics.categoryData.map((c) => `
           <tr>
-            <td><strong>${c.name}</strong></td>
+            <td><strong>${escapeHtml(c.name)}</strong></td>
             <td>${formatNumber(c.value)}</td>
           </tr>
         `).join("")}

@@ -5,7 +5,7 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
-import { Download, Edit3, Plus, Trash2, Building2, Users } from "lucide-react";
+import { Download, Edit3, Plus, Trash2, Building2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import Badge from "../components/common/Badge.jsx";
 import Button from "../components/common/Button.jsx";

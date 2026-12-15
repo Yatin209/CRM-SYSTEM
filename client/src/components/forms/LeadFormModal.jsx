@@ -119,7 +119,9 @@ export default function LeadFormModal({ open, onClose, editing = null }) {
       salesUsers.find((u) => u.id === values.ownerId)?.name || "Unassigned";
     const payload = { ...values, owner: ownerName };
     if (editing) {
-      await updateLead(editing.id, payload);
+      // Handle both id and _id for MongoDB/memory store compatibility
+      const leadId = editing.id || editing._id;
+      await updateLead(leadId, payload);
     } else {
       await addLead(payload);
     }

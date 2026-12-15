@@ -10,7 +10,6 @@ import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime.js";
 import { useEffect, useRef, useState } from "react";
 import {
-  Link,
   NavLink,
   Outlet,
   useLocation,
@@ -28,8 +27,7 @@ import { formatDate } from "../utils/formatters.js";
 dayjs.extend(relativeTime);
 
 /* ── Notification panel ──────────────────────────── */
-function NotifPanel({ notifications, tasks, markNotificationRead, markAllNotificationsRead, onClose }) {
-  const unreadNotifications = notifications.filter((n) => !n.read);
+function NotifPanel({ notifications, tasks, markNotificationRead, markAllNotificationsRead }) {
   const pendingTasks = tasks.filter((t) => t.status !== "Completed");
   
   // Combine notifications and tasks, sort by date
@@ -47,7 +45,6 @@ function NotifPanel({ notifications, tasks, markNotificationRead, markAllNotific
   ].sort((a, b) => b.sortDate - a.sortDate);
 
   const displayItems = allItems.slice(0, 10);
-  const totalUnread = unreadNotifications.length + pendingTasks.length;
 
   const getNotificationTone = (type) => {
     switch (type) {
@@ -102,9 +99,12 @@ function NotifPanel({ notifications, tasks, markNotificationRead, markAllNotific
                 <li
                   key={`notif-${item.id || item._id}`}
                   className="notif-item"
+                  // UX-01: Wire up individual notification mark-as-read
+                  onClick={(e) => !item.read && handleMarkAsRead(item.id || item._id, e)}
                   style={{
                     opacity: item.read ? 0.6 : 1,
                     backgroundColor: item.read ? "transparent" : "var(--color-bg-subtle)",
+                    cursor: item.read ? "default" : "pointer",
                   }}
                 >
                   <span className={`notif-dot`} style={{ 
@@ -313,9 +313,6 @@ export default function AppLayout() {
   const { user, logout } = useAuth();
   const { 
     tasks = [], 
-    leads = [], 
-    customers = [], 
-    users = [],
     notifications = [],
     markNotificationRead,
     markAllNotificationsRead,
@@ -329,7 +326,8 @@ export default function AppLayout() {
 
   const pendingCount = tasks.filter((t) => t.status !== "Completed").length;
   const unreadNotifCount = notifications.filter((n) => !n.read).length;
-  const totalNotificationCount = unreadNotifCount + pendingCount;
+  // UX-02: Display unread notification count badge (not including tasks)
+  const totalNotificationCount = unreadNotifCount;
 
   const visibleItems = navigationItems.filter(
     (i) => !i.hidden && canAccess(user.role, i.id),

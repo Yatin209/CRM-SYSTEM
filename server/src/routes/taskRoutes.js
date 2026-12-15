@@ -3,7 +3,7 @@ import { body } from "express-validator";
 import { recordActivity } from "../controllers/crudController.js";
 import { authenticate, authorize } from "../middlewares/auth.js";
 import { validate } from "../middlewares/validate.js";
-import { taskService } from "../services/resourceServices.js";
+import { taskService, notificationService } from "../services/resourceServices.js";
 import { successResponse } from "../utils/apiResponse.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {
@@ -11,6 +11,9 @@ import {
   isTaskAdmin,
   taskVisibilityFilter,
 } from "../utils/taskVisibility.js";
+import User from "../models/User.js";
+import { isMongoReady } from "../config/db.js";
+import { findOneMemory } from "../data/memoryStore.js";
 
 const router = Router();
 const crmRoles = ["Administrator", "Manager", "Sales Executive", "Customer Support Executive"];
@@ -54,6 +57,46 @@ function assertValidStatus(status) {
   }
 }
 
+// Helper function to find user by name or email and send notification
+async function notifyTaskAssignee(task, actorId) {
+  if (!task?.assignee) return;
+  
+  try {
+    // Find the user by matching assignee name or email
+    let user;
+    if (isMongoReady()) {
+      user = await User.findOne({
+        $or: [
+          { name: task.assignee },
+          { email: task.assignee }
+        ]
+      });
+    } else {
+      user = findOneMemory("users", (u) => 
+        u.name === task.assignee || u.email === task.assignee
+      );
+    }
+    
+    if (!user) {
+      // Assignee might be just a name string without a user account
+      return;
+    }
+    
+    await notificationService.create(
+      {
+        title: "New task assigned",
+        message: `You have been assigned the task "${describeTask(task)}".`,
+        type: "Assignment",
+        read: false,
+        user: user.id || user._id
+      },
+      actorId
+    );
+  } catch (err) {
+    console.error("Failed to notify task assignee:", err.message);
+  }
+}
+
 const taskController = {
   list: asyncHandler(async (req, res) => {
     const query = isTaskAdmin(req.user)
@@ -87,6 +130,8 @@ const taskController = {
       describe: describeTask,
       relatedType: "Task",
     });
+    // Notify the assignee about the new task
+    await notifyTaskAssignee(task, req.user?.sub);
     return successResponse(res, "Task created", normalizeTaskStatus(task), {}, 201);
   }),
 
@@ -108,6 +153,9 @@ const taskController = {
     if (isAssignee && !onlyStatusPatch(req.body)) {
       throw permissionError();
     }
+    
+    // Check if assignee is changing to a different person
+    const isAssigneeChanging = req.body.assignee && req.body.assignee !== current.assignee;
 
     const task = await taskService.update(req.params.id, req.body, req.user?.sub);
     await recordActivity({
@@ -118,6 +166,10 @@ const taskController = {
       describe: describeTask,
       relatedType: "Task",
     });
+    // Notify the new assignee if assignee is changing to a different person
+    if (isAssigneeChanging) {
+      await notifyTaskAssignee(task, req.user?.sub);
+    }
     return successResponse(res, "Task updated", normalizeTaskStatus(task));
   }),
 

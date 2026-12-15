@@ -1,5 +1,12 @@
+import bcrypt from "bcryptjs";
+
 const today = new Date();
 const iso = (offsetDays = 0) => new Date(today.getTime() + offsetDays * 86400000).toISOString();
+
+// Hash password synchronously for in-memory demo mode
+// Using bcrypt to match MongoDB security model
+const DEFAULT_PASSWORD = "Nexa@123";
+const HASHED_PASSWORD = bcrypt.hashSync(DEFAULT_PASSWORD, 12);
 
 export const seed = {
   users: [
@@ -7,7 +14,7 @@ export const seed = {
       id: "u_admin",
       name: "Aarav Mehta",
       email: "admin@nexacrm.com",
-      password: "Nexa@123",
+      passwordHash: HASHED_PASSWORD,
       role: "Administrator",
       region: "Global",
       status: "Active",
@@ -20,7 +27,7 @@ export const seed = {
       id: "u_manager",
       name: "Mira Shah",
       email: "manager@nexacrm.com",
-      password: "Nexa@123",
+      passwordHash: HASHED_PASSWORD,
       role: "Manager",
       region: "West India",
       status: "Active",
@@ -33,7 +40,7 @@ export const seed = {
       id: "u_sales",
       name: "Rohan Iyer",
       email: "sales@nexacrm.com",
-      password: "Nexa@123",
+      passwordHash: HASHED_PASSWORD,
       role: "Sales Executive",
       region: "Mumbai",
       status: "Active",
@@ -46,7 +53,7 @@ export const seed = {
       id: "u_support",
       name: "Kavya Nair",
       email: "support@nexacrm.com",
-      password: "Nexa@123",
+      passwordHash: HASHED_PASSWORD,
       role: "Customer Support Executive",
       region: "Bengaluru",
       status: "Active",
@@ -216,18 +223,6 @@ export const seed = {
     }
   ],
   communications: [
-    {
-      id: "comm_4001",
-      type: "Call",
-      subject: "Budget approval discussion",
-      receiverName: "Kabir Khan",
-      linkedTo: "Finaxis Capital",
-      owner: "Mira Shah",
-      date: iso(-1),
-      outcome: "Commercial terms accepted",
-      createdAt: iso(-1),
-      updatedAt: iso(-1)
-    },
     {
       id: "comm_4002",
       type: "Email",

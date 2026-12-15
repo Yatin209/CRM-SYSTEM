@@ -11,7 +11,6 @@ import {
   activityService,
   communicationService,
   followUpService,
-  reportService,
   userService
 } from "../services/resourceServices.js";
 
@@ -49,18 +48,9 @@ router.use(
     deleteRoles: managers
   })
 );
+// QUAL-09: Removed unused Reports backend module - not implemented or used
 router.use(
-  "/reports",
-  createResourceRouter({
-    service: reportService,
-    name: "Report",
-    readRoles: ["Administrator", "Manager", "Customer Support Executive"],
-    writeRoles: managers,
-    deleteRoles: admin
-  })
-);
-router.use(
-  "/activities",
+  "/activity",  // QUAL-07: Fixed pluralization - "activities" → "activity"
   createResourceRouter({
     service: activityService,
     name: "Activity",

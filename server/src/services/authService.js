@@ -54,34 +54,26 @@ export async function loginUser(email, password) {
       status: "Active",
     }).select("+passwordHash");
 
-    console.log("\n========== LOGIN DEBUG ==========");
-    console.log("Email Entered:", email);
-    console.log("Password Entered:", password);
-
-    if (!user) {
-      console.log("❌ User not found.");
-    } else {
-     
+    if (user) {
       try {
         valid = await user.comparePassword(password);
-        console.log("Password Match:", valid);
       } catch (err) {
-        console.log("Password Compare Error:", err.message);
+        // Password comparison failed
         valid = false;
       }
     }
-
-    console.log("=================================\n");
   } else {
+    // In-memory mode: use bcrypt for password comparison
     user = findUserByEmail(email);
-
-    valid = !!user && user.status === "Active" && user.password === password;
-
-    console.log("\n========== MEMORY LOGIN DEBUG ==========");
-    console.log("Email:", email);
-    console.log("User:", user);
-    console.log("Password Match:", valid);
-    console.log("========================================\n");
+    
+    if (user && user.status === "Active" && user.passwordHash) {
+      try {
+        valid = await bcrypt.compare(password, user.passwordHash);
+      } catch (err) {
+        // Password comparison failed
+        valid = false;
+      }
+    }
   }
 
   if (!user || !valid) {
@@ -128,9 +120,9 @@ export async function createPasswordReset(email) {
     user = await User.findOne({ email: email.toLowerCase() });
 
     if (!user) {
-      const error = new Error("Email not found");
-      error.statusCode = 404;
-      throw error;
+      // Don't throw error - silently succeed to prevent user enumeration
+      // Return a fake token that won't work
+      return token;
     }
 
     await PasswordReset.create({
@@ -143,9 +135,8 @@ export async function createPasswordReset(email) {
     user = findUserByEmail(email);
 
     if (!user) {
-      const error = new Error("Email not found");
-      error.statusCode = 404;
-      throw error;
+      // Don't throw error - silently succeed to prevent user enumeration
+      return token;
     }
 
     createMemory(
@@ -161,6 +152,7 @@ export async function createPasswordReset(email) {
 
   const resetLink = `${env.clientOrigin}/reset-password?token=${token}`;
 
+  // Only send email if user exists
   await sendMail({
     to: user.email,
     subject: "Reset your NexaCRM password",
@@ -218,6 +210,7 @@ export async function resetPassword(token, password) {
     return true;
   }
 
+  // In-memory mode: hash password with bcrypt
   const reset = memoryState().passwordResets.find(
     (item) =>
       item.tokenHash === tokenHash &&
@@ -230,7 +223,8 @@ export async function resetPassword(token, password) {
     throw error;
   }
   const user = findUserByEmail(reset.email);
-  updateMemory("users", user.id, { password }, null);
+  const hashedPassword = await bcrypt.hash(password, 12);
+  updateMemory("users", user.id, { passwordHash: hashedPassword }, null);
   reset.usedAt = new Date().toISOString();
   return true;
 }

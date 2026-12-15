@@ -57,7 +57,7 @@ export function CrmDataProvider({ children }) {
   const [tasks, setTasks] = useState([]);
   const [campaigns, setCampaigns] = useState([]);
   const [users, setUsers] = useState(demoUsers);
-  const [communications] = useState(initialCommunications);
+  const [communications, setCommunications] = useState([]);
   const [dashboardMetrics, setDashboardMetrics] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -134,6 +134,17 @@ export function CrmDataProvider({ children }) {
     }
   }, []);
 
+  const fetchCommunications = useCallback(async () => {
+    try {
+      const res = await http.get("/communications", { params: { limit: 100 } });
+      const data = res.data?.data || [];
+      setCommunications(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.warn("Could not fetch communications:", err.message);
+      setCommunications((prev) => (prev.length ? prev : []));
+    }
+  }, []);
+
   const fetchNotifications = useCallback(async () => {
     try {
       const res = await http.get("/notifications", { params: { limit: 50 } });
@@ -153,6 +164,7 @@ export function CrmDataProvider({ children }) {
       fetchTasks(),
       fetchUsers(),
       fetchCampaigns(),
+      fetchCommunications(),
       fetchDashboard(),
       fetchNotifications(),
     ]);
@@ -163,6 +175,7 @@ export function CrmDataProvider({ children }) {
     fetchTasks,
     fetchUsers,
     fetchCampaigns,
+    fetchCommunications,
     fetchDashboard,
     fetchNotifications,
   ]);
@@ -241,7 +254,7 @@ export function CrmDataProvider({ children }) {
         console.log("updateLead response:", { convertedCustomer, removedCustomerId, leadFields });
         
         setLeads((cur) =>
-          cur.map((l) => (l.id === id ? { ...l, ...leadFields } : l)),
+          cur.map((l) => ((l.id === id || l._id === id) ? { ...l, ...leadFields } : l)),
         );
         if (convertedCustomer) {
           setCustomers((cur) => [
@@ -291,7 +304,7 @@ export function CrmDataProvider({ children }) {
         console.log("updateLeadStage response:", { convertedCustomer, removedCustomerId, leadFields });
         
         setLeads((cur) =>
-          cur.map((l) => (l.id === id ? { ...l, ...leadFields } : l)),
+          cur.map((l) => ((l.id === id || l._id === id) ? { ...l, ...leadFields } : l)),
         );
         if (convertedCustomer) {
           setCustomers((cur) => [
@@ -338,7 +351,7 @@ export function CrmDataProvider({ children }) {
           res.data?.data || {};
         if (updatedLead) {
           setLeads((cur) =>
-            cur.map((l) => (l.id === id ? { ...l, ...updatedLead } : l)),
+            cur.map((l) => ((l.id === id || l._id === id) ? { ...l, ...updatedLead } : l)),
           );
         }
         if (newCustomer) {
@@ -359,7 +372,7 @@ export function CrmDataProvider({ children }) {
     async (id) => {
       try {
         await http.delete(`/leads/${id}`);
-        setLeads((cur) => cur.filter((l) => l.id !== id));
+        setLeads((cur) => cur.filter((l) => l.id !== id && l._id !== id));
         toast.success("✓ Lead deleted");
         fetchDashboard();
         return true;
@@ -626,8 +639,8 @@ export function CrmDataProvider({ children }) {
       setNotifications((cur) =>
         cur.map((n) => (n.id === id || n._id === id ? { ...n, read: true } : n))
       );
-    } catch (error) {
-      console.warn("Failed to mark notification as read:", error.message);
+    } catch (err) {
+      console.warn("Failed to mark notification as read:", err.message);
     }
   }, []);
 
@@ -645,7 +658,7 @@ export function CrmDataProvider({ children }) {
         cur.map((n) => ({ ...n, read: true }))
       );
       toast.success("✓ All notifications marked as read");
-    } catch (error) {
+    } catch {
       toast.error("Failed to mark notifications as read");
     }
   }, [notifications]);
@@ -840,6 +853,7 @@ export function CrmDataProvider({ children }) {
       users,
       isLoading,
       refreshAll,
+      fetchCommunications,
       notifications,
       fetchNotifications,
       markNotificationRead,
@@ -874,6 +888,7 @@ export function CrmDataProvider({ children }) {
       users,
       isLoading,
       refreshAll,
+      fetchCommunications,
       notifications,
       fetchNotifications,
       markNotificationRead,

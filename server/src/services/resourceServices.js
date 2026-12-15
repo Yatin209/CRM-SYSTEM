@@ -4,8 +4,8 @@ import Campaign from "../models/Campaign.js";
 import Communication from "../models/Communication.js";
 import Customer from "../models/Customer.js";
 import FollowUp from "../models/FollowUp.js";
+import Lead from "../models/Lead.js";
 import Notification from "../models/Notification.js";
-import Report from "../models/Report.js";
 import Task from "../models/Task.js";
 import User from "../models/User.js";
 import { createGenericService } from "./genericService.js";
@@ -101,11 +101,7 @@ export const activityService = createGenericService({
   searchable: ["label", "detail", "actor"]
 });
 
-export const reportService = createGenericService({
-  collectionName: "reports",
-  Model: Report,
-  searchable: ["name", "type", "generatedBy"]
-});
+// QUAL-09: Removed unused reportService - Reports module not implemented
 
 export const campaignService = createGenericService({
   collectionName: "campaigns",
@@ -138,12 +134,77 @@ export const userService = {
       return user.toJSON();
     }
 
+    // In-memory mode: hash password with bcrypt and set status to Active
+    const bcrypt = await import("bcryptjs");
+    const passwordHash = await bcrypt.default.hash(password, 12);
+
     return baseUserService.create(
       {
         ...payload,
-        password
+        passwordHash,
+        status: payload.status || "Active"  // Fix FUNC-02: ensure status defaults to Active
       },
       actorId
     );
+  },
+
+  // QUAL-10: Override update to propagate name changes to denormalized owner fields
+  async update(id, payload, actorId) {
+    // Check if name is being updated
+    const isNameChange = payload.name !== undefined;
+    
+    // Get the user before update to compare
+    let oldUser;
+    if (isNameChange) {
+      oldUser = isMongoReady() 
+        ? await User.findById(id)
+        : findOneMemory("users", (u) => u.id === id);
+    }
+
+    // Perform the user update
+    const updatedUser = await baseUserService.update(id, payload, actorId);
+
+    // If name changed, update denormalized owner fields across all entities
+    if (isNameChange && oldUser && oldUser.name !== updatedUser.name) {
+      const oldName = oldUser.name;
+      const newName = updatedUser.name;
+
+      if (isMongoReady()) {
+        // Update MongoDB collections
+        await Promise.all([
+          Lead.updateMany({ owner: oldName }, { $set: { owner: newName } }),
+          Customer.updateMany({ owner: oldName }, { $set: { owner: newName } }),
+          Task.updateMany({ assignee: oldName }, { $set: { assignee: newName } }),
+          Campaign.updateMany({ owner: oldName }, { $set: { owner: newName } }),
+          Activity.updateMany({ actor: oldName }, { $set: { actor: newName } }),
+          Communication.updateMany({ owner: oldName }, { $set: { owner: newName } }),
+          FollowUp.updateMany({ owner: oldName }, { $set: { owner: newName } }),
+        ]);
+      } else {
+        // Update in-memory collections
+        const { memoryState, updateMemory } = await import("../data/memoryStore.js");
+        const state = memoryState();
+
+        // Helper to update owner/assignee/actor fields
+        const updateOwnerFields = (collection, field) => {
+          const items = state[collection] || [];
+          items.forEach((item) => {
+            if (item[field] === oldName) {
+              updateMemory(collection, item.id, { [field]: newName }, actorId);
+            }
+          });
+        };
+
+        updateOwnerFields("leads", "owner");
+        updateOwnerFields("customers", "owner");
+        updateOwnerFields("tasks", "assignee");
+        updateOwnerFields("campaigns", "owner");
+        updateOwnerFields("activities", "actor");
+        updateOwnerFields("communications", "owner");
+        updateOwnerFields("followUps", "owner");
+      }
+    }
+
+    return updatedUser;
   }
 };
