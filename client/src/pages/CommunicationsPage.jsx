@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import DataTable from "../components/common/DataTable.jsx";
 import PageHeader from "../components/common/PageHeader.jsx";
 import ComposeEmailModal from "../components/common/composeEmailModal.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
+import { canAccess } from "../config/roles.js";
 import { getCommunications } from "../services/communicationService";
 import { formatDateTime } from "../utils/formatters.js";
 
@@ -15,9 +17,13 @@ const icons = {
 };
 
 function CommunicationsPage() {
+  const { user } = useAuth();
   const [communications, setCommunications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openComposeModal, setOpenComposeModal] = useState(false);
+  
+  // SEC-FIX-006: Only sales+ roles can compose emails (not Support)
+  const canComposeEmail = user?.role !== "Customer Support Executive";
 
   useEffect(() => {
     loadCommunications();
@@ -79,12 +85,14 @@ function CommunicationsPage() {
     <div className="page-stack">
       <div className="page-header">
         <PageHeader title="Communications" eyebrow="Customer conversations" />
-        <button
-          className="btn btn-primary"
-          onClick={() => setOpenComposeModal(true)}
-        >
-          Compose Email
-        </button>
+        {canComposeEmail && (
+          <button
+            className="btn btn-primary"
+            onClick={() => setOpenComposeModal(true)}
+          >
+            Compose Email
+          </button>
+        )}
       </div>
       <section className="surface">
         <DataTable

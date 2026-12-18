@@ -19,6 +19,8 @@ import CampaignFormModal, {
   campaignTypes as types,
 } from "../components/forms/CampaignFormModal.jsx";
 import { useCrmData } from "../context/CrmDataContext.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
+import { ROLES } from "../config/roles.js";
 import { formatDate } from "../utils/formatters.js";
 import { downloadCsv } from "../utils/csvExport.js";
 
@@ -33,6 +35,7 @@ const STATUS_COLORS = {
 
 function CampaignsPage() {
   const { campaigns, removeCampaign, customers, users } = useCrmData();
+  const { user: currentUser } = useAuth();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [typeFilter, setTypeFilter] = useState("All");
@@ -40,6 +43,8 @@ function CampaignsPage() {
   const [editing, setEditing] = useState(null);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customerModalOpen, setCustomerModalOpen] = useState(false);
+
+  const canEdit = currentUser?.role === ROLES.ADMIN || currentUser?.role === ROLES.MANAGER;
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -149,7 +154,7 @@ function CampaignsPage() {
         </Badge>
       ),
     },
-    { key: "owner", header: "Owner" },
+    { key: "owner", header: "Owner", render: (row) => row.owner || "Unassigned" },
     {
       key: "startDate",
       header: "Start",
@@ -161,19 +166,23 @@ function CampaignsPage() {
       header: "Actions",
       render: (row) => (
         <div className="row-actions row-actions-inline">
-          <Button variant="ghost" icon={Edit3} onClick={() => openEditor(row)}>
-            Edit
-          </Button>
-          <ConfirmPopover
-            message={`Delete campaign "${row.name}"?`}
-            onConfirm={() => removeCampaign(row.id)}
-          >
-            {(openConfirm) => (
-              <Button variant="ghost" icon={Trash2} onClick={openConfirm}>
-                Delete
+          {canEdit && (
+            <>
+              <Button variant="ghost" icon={Edit3} onClick={() => openEditor(row)}>
+                Edit
               </Button>
-            )}
-          </ConfirmPopover>
+              <ConfirmPopover
+                message={`Delete campaign "${row.name}"?`}
+                onConfirm={() => removeCampaign(row.id)}
+              >
+                {(openConfirm) => (
+                  <Button variant="ghost" icon={Trash2} onClick={openConfirm}>
+                    Delete
+                  </Button>
+                )}
+              </ConfirmPopover>
+            </>
+          )}
         </div>
       ),
     },
@@ -189,9 +198,11 @@ function CampaignsPage() {
             <Button variant="ghost" icon={Download} onClick={handleExport}>
               Export CSV
             </Button>
-            <Button icon={Plus} onClick={() => setOpen(true)}>
-              New Campaign
-            </Button>
+            {canEdit && (
+              <Button icon={Plus} onClick={() => setOpen(true)}>
+                New Campaign
+              </Button>
+            )}
           </div>
         }
       />

@@ -20,6 +20,11 @@ const customerSchema = new mongoose.Schema(
     // Pipeline/Customers views can be kept in sync (e.g. auto-removing the
     // customer if the lead is later moved back out of "Converted").
     sourceLeadId: { type: mongoose.Schema.Types.ObjectId, ref: "Lead", default: null, index: true },
+    // Additional lead conversion metadata
+    leadSource: { type: String, default: null },
+    leadPriority: { type: String, enum: ["High", "Medium", "Low", null], default: null },
+    conversionDate: { type: Date, default: null },
+    originalExpectedClose: { type: Date, default: null },
     ...auditFields
   },
   schemaOptions

@@ -43,6 +43,7 @@ function ResetPasswordPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [done, setDone] = useState(false);
+  const [passwordValue, setPasswordValue] = useState("");
   const token = searchParams.get("token");
 
   const {
@@ -50,6 +51,21 @@ function ResetPasswordPage() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(schema) });
+
+  // Calculate password strength (0-4)
+  function getPasswordStrength(password) {
+    if (!password) return 0;
+    let strength = 0;
+    if (password.length >= 8) strength++;
+    if (/[A-Z]/.test(password)) strength++;
+    if (/[0-9]/.test(password)) strength++;
+    if (/[!@#$%^&*]/.test(password)) strength++;
+    return strength;
+  }
+
+  const passwordStrength = getPasswordStrength(passwordValue);
+  const strengthLabels = ["Weak", "Weak", "Fair", "Good", "Strong"];
+  const strengthColors = ["#ef6f6c", "#ef6f6c", "#f59e0b", "#0f9f8f", "#10b981"];
 
   async function onSubmit(values) {
     try {
@@ -124,6 +140,7 @@ function ResetPasswordPage() {
                 type={showPassword ? "text" : "password"}
                 placeholder="Enter new password"
                 autoComplete="new-password"
+                onChange={(e) => setPasswordValue(e.target.value)}
               />
               <button
                 type="button"
@@ -134,6 +151,26 @@ function ResetPasswordPage() {
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+            {passwordValue && (
+              <div className="password-strength-meter">
+                <div className="strength-bar-track">
+                  <div
+                    className="strength-bar-fill"
+                    style={{
+                      width: `${(passwordStrength / 4) * 100}%`,
+                      backgroundColor: strengthColors[passwordStrength],
+                      transition: "all 0.3s ease",
+                    }}
+                  />
+                </div>
+                <span
+                  className="strength-label"
+                  style={{ color: strengthColors[passwordStrength] }}
+                >
+                  {strengthLabels[passwordStrength]}
+                </span>
+              </div>
+            )}
           </FormField>
 
           <FormField label="Confirm Password" error={errors.confirmPassword}>

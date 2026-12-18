@@ -32,6 +32,7 @@ export async function getDashboard(user) {
       totalLeads,
       convertedLeads,
       pendingTasks,
+      overdueTasks,
       revenueAgg,
       pipelineAgg,
       totalCampaigns,
@@ -41,6 +42,11 @@ export async function getDashboard(user) {
       Lead.countDocuments(),
       Lead.countDocuments({ status: "Converted" }),
       Task.countDocuments({ status: { $ne: "Completed" }, ...visibleTaskFilter }),
+      Task.countDocuments({ 
+        status: { $ne: "Completed" }, 
+        dueDate: { $lt: new Date() },
+        ...visibleTaskFilter 
+      }),
       Customer.aggregate([
         { $group: { _id: null, total: { $sum: "$value" } } },
       ]),
@@ -68,7 +74,8 @@ export async function getDashboard(user) {
         totalLeads,
         activeLeads: totalLeads - convertedLeads,
         convertedLeads,
-        pendingFollowUps: pendingTasks,
+        pendingTasks: pendingTasks,
+        overdueTasks: overdueTasks,
         monthlyRevenue: revenueAgg[0]?.total || 0,
         totalCampaigns,
       },
@@ -89,6 +96,13 @@ export async function getDashboard(user) {
   const convertedLeads = state.leads.filter(
     (lead) => lead.status === "Converted",
   ).length;
+  
+  // Calculate overdue tasks
+  const now = new Date();
+  const overdueTasks = visibleTasks.filter(
+    (task) => task.status !== "Completed" && new Date(task.dueDate) < now
+  ).length;
+  
   return {
     metrics: {
       totalCustomers: state.customers.length,
@@ -97,9 +111,10 @@ export async function getDashboard(user) {
         (lead) => !["Converted", "Lost"].includes(lead.status),
       ).length,
       convertedLeads,
-      pendingFollowUps:
+      pendingTasks:
         visibleTasks.filter((task) => task.status !== "Completed").length +
         state.followUps.length,
+      overdueTasks: overdueTasks,
       monthlyRevenue: sum(state.customers, "value"),
       totalCampaigns: state.campaigns.length,
     },

@@ -28,11 +28,22 @@ export default function TaskFormModal({ open, onClose, task = null }) {
 
   const isEditing = !!task;
   const isAdmin = user?.role === "Administrator";
+  
+  // Check if current user is the assignee of this task
+  const isTaskAssignee = useMemo(() => {
+    if (!task) return false;
+    return task.assignee === user?.name || task.assignee === user?.email;
+  }, [task, user]);
+  
+  // Assignees can only edit status, not other fields
+  const canEditDetails = isAdmin || !isEditing;
+  const canEditStatus = isAdmin || isTaskAssignee;
 
   const assignableUsers = useMemo(() => {
     if (!user) return [];
+    const activeUsers = users?.filter((u) => u.status === "Active") || [];
     if (user.role === "Administrator") {
-      return users?.length ? users : [user];
+      return activeUsers.length ? activeUsers : [user];
     }
     return [user];
   }, [user, users]);
@@ -100,15 +111,20 @@ export default function TaskFormModal({ open, onClose, task = null }) {
   return (
     <Modal open={open} title={isEditing ? "Edit Task" : "Create Task"} onClose={close}>
       <form className="modal-form" onSubmit={handleSubmit(onSubmit)}>
+        {!canEditDetails && isEditing && (
+          <div style={{ padding: "0.75rem", marginBottom: "1rem", backgroundColor: "var(--color-warning-bg)", color: "var(--color-warning-text)", borderRadius: "0.375rem", fontSize: "0.875rem" }}>
+            ℹ️ As the assignee, you can only change the task status. Contact an administrator to modify other details.
+          </div>
+        )}
         <div className="form-grid">
           <FormField label="Title" error={errors.title}>
-            <input {...register("title")} />
+            <input {...register("title")} disabled={!canEditDetails} />
           </FormField>
           <FormField label="Related To" error={errors.relatedTo}>
-            <input {...register("relatedTo")} />
+            <input {...register("relatedTo")} disabled={!canEditDetails} />
           </FormField>
           <FormField label="Type" error={errors.type}>
-            <select {...register("type")}>
+            <select {...register("type")} disabled={!canEditDetails}>
               {["Follow-up", "Meeting", "Proposal", "Support", "Call"].map(
                 (type) => (
                   <option key={type}>{type}</option>
@@ -117,14 +133,14 @@ export default function TaskFormModal({ open, onClose, task = null }) {
             </select>
           </FormField>
           <FormField label="Priority" error={errors.priority}>
-            <select {...register("priority")}>
+            <select {...register("priority")} disabled={!canEditDetails}>
               {priorities.map((priority) => (
                 <option key={priority}>{priority}</option>
               ))}
             </select>
           </FormField>
           <FormField label="Assignee" error={errors.assignee}>
-            <select {...register("assignee")} disabled={!isAdmin}>
+            <select {...register("assignee")} disabled={!canEditDetails}>
               {assignableUsers.map((assignee) => (
                 <option key={assignee.id || assignee.email} value={assignee.name}>
                   {assignee.name}
@@ -133,10 +149,10 @@ export default function TaskFormModal({ open, onClose, task = null }) {
             </select>
           </FormField>
           <FormField label="Due Date" error={errors.dueDate}>
-            <input type="date" {...register("dueDate")} />
+            <input type="date" {...register("dueDate")} disabled={!canEditDetails} />
           </FormField>
           <FormField label="Status" error={errors.status}>
-            <select {...register("status")}>
+            <select {...register("status")} disabled={!canEditStatus}>
               <option value="Pending">Pending</option>
               <option value="In Progress">In Progress</option>
               <option value="Completed">Completed</option>

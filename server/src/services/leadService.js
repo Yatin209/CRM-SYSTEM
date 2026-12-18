@@ -2,12 +2,14 @@ import { isMongoReady } from "../config/db.js";
 import { createMemory, findOneMemory, getMemory, removeMemory, updateMemory } from "../data/memoryStore.js";
 import Customer from "../models/Customer.js";
 import Lead from "../models/Lead.js";
+import Communication from "../models/Communication.js";
+import FollowUp from "../models/FollowUp.js";
 import { createGenericService } from "./genericService.js";
 
 const baseLeadService = createGenericService({
   collectionName: "leads",
   Model: Lead,
-  searchable: ["name", "company", "email", "owner", "source"]
+  searchable: ["name", "company", "email", "phone", "owner", "source"]
 });
 
 // FUNC-03: Add duplicate email detection for leads
@@ -67,6 +69,40 @@ export const leadService = {
     }
     
     return baseLeadService.update(id, payload, actorId);
+  },
+
+  // DB-FIX-002: Prevent lead deletion if related records exist
+  async remove(id) {
+    if (isMongoReady()) {
+      // Check for related records before deletion
+      const commCount = await Communication.countDocuments({ lead: id });
+      const followUpCount = await FollowUp.countDocuments({ lead: id });
+      
+      if (commCount > 0 || followUpCount > 0) {
+        const error = new Error(
+          `Cannot delete lead. It has ${commCount} communication(s) and ` +
+          `${followUpCount} follow-up(s). Please delete those records first.`
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+    } else {
+      // In-memory mode
+      const { findMemory } = await import("../data/memoryStore.js");
+      const communications = findMemory("communications", (c) => c.lead === id);
+      const followUps = findMemory("followUps", (f) => f.lead === id);
+      
+      if (communications.length > 0 || followUps.length > 0) {
+        const error = new Error(
+          `Cannot delete lead. It has ${communications.length} communication(s) and ` +
+          `${followUps.length} follow-up(s). Please delete those records first.`
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+    }
+    
+    return baseLeadService.remove(id);
   }
 };
 
@@ -84,6 +120,11 @@ function buildCustomerPayload(lead, actorId) {
     value: lead.value,
     notes: lead.notes,
     sourceLeadId: lead.id || lead._id,
+    // Preserve lead metadata for historical tracking
+    leadSource: lead.source || null,
+    leadPriority: lead.priority || null,
+    conversionDate: new Date(),
+    originalExpectedClose: lead.expectedClose || null,
     createdBy: actorId,
     updatedBy: actorId
   };

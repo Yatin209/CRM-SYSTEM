@@ -30,6 +30,7 @@ import TaskFormModal from "../components/forms/TaskFormModal.jsx";
 import CampaignFormModal from "../components/forms/CampaignFormModal.jsx";
 import { useCrmData } from "../context/CrmDataContext.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
+import { canAccess } from "../config/roles.js";
 import {
   formatCurrency,
   formatNumber,
@@ -172,36 +173,42 @@ export default function DashboardPage() {
             color: "#8b5cf6",
             icon: <Target size={16} />,
             action: () => setModal("lead"),
+            module: "leads",
           },
           {
             label: "Add Customer",
             color: "#06b6d4",
             icon: <UserCheck size={16} />,
             action: () => setModal("customer"),
+            module: "customers",
           },
           {
             label: "Create Task",
             color: "#f97316",
             icon: <ClipboardList size={16} />,
             action: () => setModal("task"),
+            module: "tasks:create", // Only admins can create tasks
           },
           {
             label: "New Campaign",
             color: "#ef4444",
             icon: <Megaphone size={16} />,
             action: () => setModal("campaign"),
+            module: "campaigns",
           },
-        ].map(({ label, color, icon, action }) => (
-          <button
-            key={label}
-            className="quick-action-btn"
-            style={{ "--action-color": color }}
-            onClick={action}
-          >
-            <span className="quick-action-icon">{icon}</span>
-            {label}
-          </button>
-        ))}
+        ]
+          .filter(({ module }) => canAccess(currentUser?.role, module))
+          .map(({ label, color, icon, action }) => (
+            <button
+              key={label}
+              className="quick-action-btn"
+              style={{ "--action-color": color }}
+              onClick={action}
+            >
+              <span className="quick-action-icon">{icon}</span>
+              {label}
+            </button>
+          ))}
       </div>
 
       {/* Stat cards — live data */}
@@ -244,10 +251,10 @@ export default function DashboardPage() {
             <Badge tone="success">Target +22%</Badge>
           </div>
           <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={analytics.revenueData}>
+            <BarChart data={analytics.revenueData} margin={{ top: 10, right: 20, bottom: 10, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="month" />
-              <YAxis tickFormatter={(v) => `${v / 100000}L`} />
+              <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+              <YAxis tickFormatter={(v) => `${v / 100000}L`} tick={{ fontSize: 12 }} />
               <Tooltip formatter={(v) => formatCurrency(v)} />
               <Bar dataKey="revenue" name="Revenue" fill="#0f9f8f" radius={[6, 6, 0, 0]} />
               <Bar dataKey="target" name="Target" fill="#ef6f6c" radius={[6, 6, 0, 0]} />
@@ -267,11 +274,11 @@ export default function DashboardPage() {
             <BarChart
               data={analytics.leadFunnel}
               layout="vertical"
-              margin={{ left: 10, right: 20 }}
+              margin={{ top: 10, left: 10, right: 30, bottom: 10 }}
             >
               <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-              <XAxis type="number" allowDecimals={false} />
-              <YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 12 }} />
+              <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
+              <YAxis type="category" dataKey="name" width={90} tick={{ fontSize: 11 }} />
               <Tooltip />
               <Bar dataKey="value" name="Leads" radius={[0, 6, 6, 0]}>
                 {analytics.leadFunnel.map((d, i) => (
@@ -301,11 +308,11 @@ export default function DashboardPage() {
           <ResponsiveContainer width="100%" height={280}>
             <BarChart
               data={analytics.campaignStatusData}
-              margin={{ left: -20, right: 20 }}
+              margin={{ top: 10, left: -20, right: 30, bottom: 10 }}
             >
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="name" />
-              <YAxis allowDecimals={false} />
+              <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
               <Tooltip />
               <Bar
                 dataKey="value"

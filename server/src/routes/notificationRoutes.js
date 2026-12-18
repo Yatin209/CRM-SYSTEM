@@ -38,6 +38,15 @@ router.get(
       error.statusCode = 404;
       throw error;
     }
+    
+    // SEC-FIX-004: Verify notification belongs to the requesting user
+    const recordUserId = record.user?.toString() || record.user;
+    if (recordUserId !== req.user.sub) {
+      const error = new Error("You do not have permission to access this resource");
+      error.statusCode = 403;
+      throw error;
+    }
+    
     return successResponse(res, "Notification fetched", record);
   })
 );
@@ -47,12 +56,22 @@ router.put(
   "/:id",
   authorize(...crm),
   asyncHandler(async (req, res) => {
-    const record = await notificationService.update(req.params.id, req.body, req.user?.sub);
-    if (!record) {
+    // SEC-FIX-004: First verify ownership before allowing update
+    const existing = await notificationService.getById(req.params.id);
+    if (!existing) {
       const error = new Error("Notification not found");
       error.statusCode = 404;
       throw error;
     }
+    
+    const recordUserId = existing.user?.toString() || existing.user;
+    if (recordUserId !== req.user.sub) {
+      const error = new Error("You do not have permission to access this resource");
+      error.statusCode = 403;
+      throw error;
+    }
+    
+    const record = await notificationService.update(req.params.id, req.body, req.user?.sub);
     return successResponse(res, "Notification updated", record);
   })
 );
@@ -61,12 +80,22 @@ router.patch(
   "/:id",
   authorize(...crm),
   asyncHandler(async (req, res) => {
-    const record = await notificationService.update(req.params.id, req.body, req.user?.sub);
-    if (!record) {
+    // SEC-FIX-004: First verify ownership before allowing update
+    const existing = await notificationService.getById(req.params.id);
+    if (!existing) {
       const error = new Error("Notification not found");
       error.statusCode = 404;
       throw error;
     }
+    
+    const recordUserId = existing.user?.toString() || existing.user;
+    if (recordUserId !== req.user.sub) {
+      const error = new Error("You do not have permission to access this resource");
+      error.statusCode = 403;
+      throw error;
+    }
+    
+    const record = await notificationService.update(req.params.id, req.body, req.user?.sub);
     return successResponse(res, "Notification updated", record);
   })
 );

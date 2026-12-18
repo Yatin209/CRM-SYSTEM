@@ -65,7 +65,7 @@ function CustomersPage() {
     { key: "industry", header: "Industry", render: (customer) => customer.industry || "Other" },
     { key: "status", header: "Status", render: (customer) => <Badge tone={statusTone(customer.status)}>{customer.status}</Badge> },
     { key: "value", header: "Value", render: (customer) => formatCurrency(customer.value) },
-    { key: "owner", header: "Owner" },
+    { key: "owner", header: "Owner", render: (customer) => customer.owner || "Unassigned" },
     {
       key: "actions",
       header: "Actions",

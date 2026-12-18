@@ -2,12 +2,24 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
+// SEC-FIX-002: Fail startup if JWT secrets not configured in production
+if (process.env.NODE_ENV === "production") {
+  if (!process.env.JWT_ACCESS_SECRET || process.env.JWT_ACCESS_SECRET === "local-access-secret-change-me") {
+    throw new Error("JWT_ACCESS_SECRET must be set in production environment");
+  }
+  if (!process.env.JWT_REFRESH_SECRET || process.env.JWT_REFRESH_SECRET === "local-refresh-secret-change-me") {
+    throw new Error("JWT_REFRESH_SECRET must be set in production environment");
+  }
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || "development",
 
   port: Number(process.env.PORT || 5000),
 
   clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5174",
+  
+  allowedOrigins: process.env.ALLOWED_ORIGINS || "",
 
   mongoUri: process.env.MONGODB_URI || "",
 

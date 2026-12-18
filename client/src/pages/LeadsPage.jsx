@@ -8,6 +8,8 @@ import PageHeader from "../components/common/PageHeader.jsx";
 import SearchInput from "../components/common/SearchInput.jsx";
 import LeadFormModal from "../components/forms/LeadFormModal.jsx";
 import { useCrmData } from "../context/CrmDataContext.jsx";
+import { useAuth } from "../context/AuthContext.jsx";
+import { ROLES } from "../config/roles.js";
 import { leadStatuses } from "../data/mockData.js";
 import { useDebouncedValue } from "../hooks/useDebouncedValue.js";
 import { formatCurrency, statusTone } from "../utils/formatters.js";
@@ -15,11 +17,15 @@ import { downloadCsv } from "../utils/csvExport.js";
 
 function LeadsPage() {
   const { leads, removeLead, users } = useCrmData();
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const debouncedQuery = useDebouncedValue(query);
+  
+  // SEC-FIX-007: Only Admin and Manager can delete leads
+  const canDelete = user?.role === ROLES.ADMIN || user?.role === ROLES.MANAGER;
 
   const filtered = useMemo(() => {
     const needle = debouncedQuery.toLowerCase();
@@ -81,7 +87,7 @@ function LeadsPage() {
       header: "Value",
       render: (lead) => formatCurrency(lead.value),
     },
-    { key: "owner", header: "Owner" },
+    { key: "owner", header: "Owner", render: (lead) => lead.owner || "Unassigned" },
     {
       key: "actions",
       header: "Actions",
@@ -95,16 +101,18 @@ function LeadsPage() {
           >
             Edit
           </Button>
-          <ConfirmPopover
-            message={`Delete lead "${lead.name}"?`}
-            onConfirm={() => removeLead(lead.id)}
-          >
-            {(openConfirm) => (
-              <Button size="sm" variant="ghost" icon={Trash2} onClick={openConfirm}>
-                Delete
-              </Button>
-            )}
-          </ConfirmPopover>
+          {canDelete && (
+            <ConfirmPopover
+              message={`Delete lead "${lead.name}"?`}
+              onConfirm={() => removeLead(lead.id)}
+            >
+              {(openConfirm) => (
+                <Button size="sm" variant="ghost" icon={Trash2} onClick={openConfirm}>
+                  Delete
+                </Button>
+              )}
+            </ConfirmPopover>
+          )}
         </div>
       ),
     },

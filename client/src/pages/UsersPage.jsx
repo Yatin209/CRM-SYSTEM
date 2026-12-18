@@ -147,9 +147,11 @@ function UsersPage() {
     <div className="page-stack">
       <div className="page-header">
         <PageHeader title="Users" eyebrow="Roles and access" />
-        <Button icon={UserPlus} onClick={() => setIsModalOpen(true)}>
-          Add User
-        </Button>
+        {isAdmin && (
+          <Button icon={UserPlus} onClick={() => setIsModalOpen(true)}>
+            Add User
+          </Button>
+        )}
       </div>
 
       <section className="surface">

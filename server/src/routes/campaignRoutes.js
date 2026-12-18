@@ -23,7 +23,14 @@ router.post(
     body("owner").notEmpty(),
     body("customer").optional({ checkFalsy: true }).isString(),
     body("startDate").isISO8601(),
-    body("endDate").isISO8601(),
+    body("endDate")
+      .isISO8601()
+      .custom((value, { req }) => {
+        if (new Date(value) < new Date(req.body.startDate)) {
+          throw new Error("End date must be on or after start date");
+        }
+        return true;
+      }),
   ],
   validate,
   campaignController.create,
@@ -32,12 +39,38 @@ router.post(
 router.patch(
   "/:id",
   authorize("Administrator", "Manager"),
+  [
+    body("startDate").optional().isISO8601(),
+    body("endDate")
+      .optional()
+      .isISO8601()
+      .custom((value, { req }) => {
+        if (req.body.startDate && new Date(value) < new Date(req.body.startDate)) {
+          throw new Error("End date must be on or after start date");
+        }
+        return true;
+      }),
+  ],
+  validate,
   campaignController.update,
 );
 
 router.put(
   "/:id",
   authorize("Administrator", "Manager"),
+  [
+    body("startDate").optional().isISO8601(),
+    body("endDate")
+      .optional()
+      .isISO8601()
+      .custom((value, { req }) => {
+        if (req.body.startDate && new Date(value) < new Date(req.body.startDate)) {
+          throw new Error("End date must be on or after start date");
+        }
+        return true;
+      }),
+  ],
+  validate,
   campaignController.update,
 );
 

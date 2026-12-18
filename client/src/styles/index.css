@@ -713,6 +713,14 @@ a {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
   gap: 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .pipeline-summary {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
 }
 
 .pipeline-summary div {
@@ -940,10 +948,19 @@ a {
 .cell-title {
   display: grid;
   min-width: 150px;
+  max-width: 300px;
 }
 
 .cell-title strong {
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .row-actions {
@@ -1309,21 +1326,43 @@ a {
 }
 
 .pipeline-board {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(230px, 1fr);
+  display: flex;
   gap: 16px;
   overflow-x: auto;
   padding-bottom: 10px;
   align-items: start;
+  width: 100%;
 }
 
 .pipeline-column {
+  min-width: 280px;
+  width: 280px;
+  flex-shrink: 0;
   min-height: 200px;
   padding: 0;
   background: transparent;
   border: none;
   box-shadow: none;
+  transition: background-color 0.2s ease;
+}
+
+.pipeline-column.drag-over {
+  background: rgba(15, 159, 143, 0.08);
+  border-radius: 12px;
+}
+
+.deal-card {
+  cursor: grab;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.deal-card:active {
+  cursor: grabbing;
+}
+
+.deal-card.dragging {
+  opacity: 0.5;
+  transform: scale(0.95);
 }
 
 .pipeline-head {
@@ -1431,6 +1470,8 @@ a {
   gap: 6px;
   background: var(--surface);
   cursor: grab;
+  overflow: hidden;
+  word-wrap: break-word;
 }
 
 .deal-card:active {
@@ -3014,4 +3055,33 @@ a {
 .detail-value strong {
   font-size: 1.125rem;
   color: var(--primary);
+}
+
+
+/* Password strength meter */
+.password-strength-meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.strength-bar-track {
+  flex: 1;
+  height: 6px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.strength-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+}
+
+.strength-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  min-width: 60px;
+  text-align: right;
 }

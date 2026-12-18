@@ -55,23 +55,105 @@ export async function loginUser(email, password) {
     }).select("+passwordHash");
 
     if (user) {
+      // PHASE 6 FIX (SEC-003): Check if account is locked
+      if (user.lockoutUntil && user.lockoutUntil > new Date()) {
+        const remainingMinutes = Math.ceil((user.lockoutUntil - new Date()) / 60000);
+        const error = new Error(
+          `Account temporarily locked due to multiple failed login attempts. ` +
+          `Please try again in ${remainingMinutes} minute(s).`
+        );
+        error.statusCode = 429;
+        throw error;
+      }
+
       try {
         valid = await user.comparePassword(password);
       } catch (err) {
         // Password comparison failed
         valid = false;
       }
+
+      if (!valid) {
+        // PHASE 6 FIX (SEC-003): Increment failed login attempts
+        user.failedLoginAttempts = (user.failedLoginAttempts || 0) + 1;
+        
+        // Lock account after 5 failed attempts for 15 minutes
+        if (user.failedLoginAttempts >= 5) {
+          user.lockoutUntil = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+          await user.save();
+          
+          const error = new Error(
+            "Account locked due to multiple failed login attempts. " +
+            "Please try again in 15 minutes or reset your password."
+          );
+          error.statusCode = 429;
+          throw error;
+        }
+        
+        await user.save();
+      } else {
+        // PHASE 6 FIX (SEC-003): Reset failed attempts on successful login
+        if (user.failedLoginAttempts > 0 || user.lockoutUntil) {
+          user.failedLoginAttempts = 0;
+          user.lockoutUntil = null;
+          await user.save();
+        }
+      }
     }
   } else {
     // In-memory mode: use bcrypt for password comparison
     user = findUserByEmail(email);
     
-    if (user && user.status === "Active" && user.passwordHash) {
-      try {
-        valid = await bcrypt.compare(password, user.passwordHash);
-      } catch (err) {
-        // Password comparison failed
-        valid = false;
+    if (user && user.status === "Active") {
+      // PHASE 6 FIX (SEC-003): Check lockout in memory mode
+      if (user.lockoutUntil && new Date(user.lockoutUntil) > new Date()) {
+        const remainingMinutes = Math.ceil((new Date(user.lockoutUntil) - new Date()) / 60000);
+        const error = new Error(
+          `Account temporarily locked due to multiple failed login attempts. ` +
+          `Please try again in ${remainingMinutes} minute(s).`
+        );
+        error.statusCode = 429;
+        throw error;
+      }
+
+      if (user.passwordHash) {
+        try {
+          valid = await bcrypt.compare(password, user.passwordHash);
+        } catch (err) {
+          valid = false;
+        }
+      }
+
+      if (!valid) {
+        // Increment failed attempts in memory
+        const failedAttempts = (user.failedLoginAttempts || 0) + 1;
+        
+        if (failedAttempts >= 5) {
+          const lockoutTime = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+          updateMemory("users", user.id, {
+            failedLoginAttempts: failedAttempts,
+            lockoutUntil: lockoutTime
+          }, null);
+          
+          const error = new Error(
+            "Account locked due to multiple failed login attempts. " +
+            "Please try again in 15 minutes or reset your password."
+          );
+          error.statusCode = 429;
+          throw error;
+        }
+        
+        updateMemory("users", user.id, {
+          failedLoginAttempts: failedAttempts
+        }, null);
+      } else {
+        // Reset failed attempts on successful login
+        if (user.failedLoginAttempts > 0 || user.lockoutUntil) {
+          updateMemory("users", user.id, {
+            failedLoginAttempts: 0,
+            lockoutUntil: null
+          }, null);
+        }
       }
     }
   }
@@ -98,6 +180,17 @@ export async function refreshSession(refreshToken) {
     : getMemory("users", decoded.sub);
 
   if (!user || user.status !== "Active") {
+    const error = new Error("Session expired");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  // SEC-FIX-003: Verify refresh token version matches user's current version
+  // This invalidates old refresh tokens after password change
+  const currentVersion = user.refreshTokenVersion || 0;
+  const tokenVersion = decoded.version || 0;
+  
+  if (tokenVersion !== currentVersion) {
     const error = new Error("Session expired");
     error.statusCode = 401;
     throw error;
@@ -204,6 +297,14 @@ export async function resetPassword(token, password) {
     }
     const user = await User.findOne({ email: reset.email });
     user.passwordHash = await bcrypt.hash(password, 12);
+    
+    // SEC-FIX-003: Increment refresh token version to invalidate existing sessions
+    user.refreshTokenVersion = (user.refreshTokenVersion || 0) + 1;
+    
+    // PHASE 6 FIX (SEC-003): Reset account lockout on password reset
+    user.failedLoginAttempts = 0;
+    user.lockoutUntil = null;
+    
     await user.save();
     reset.usedAt = new Date();
     await reset.save();
@@ -224,7 +325,17 @@ export async function resetPassword(token, password) {
   }
   const user = findUserByEmail(reset.email);
   const hashedPassword = await bcrypt.hash(password, 12);
-  updateMemory("users", user.id, { passwordHash: hashedPassword }, null);
+  
+  // SEC-FIX-003: Increment refresh token version in memory mode
+  const currentVersion = user.refreshTokenVersion || 0;
+  updateMemory("users", user.id, { 
+    passwordHash: hashedPassword,
+    refreshTokenVersion: currentVersion + 1,
+    // PHASE 6 FIX (SEC-003): Reset account lockout in memory mode
+    failedLoginAttempts: 0,
+    lockoutUntil: null
+  }, null);
+  
   reset.usedAt = new Date().toISOString();
   return true;
 }

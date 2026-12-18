@@ -20,6 +20,7 @@ export const PERMISSIONS = {
     "campaigns",
     "pipeline",
     "tasks",
+    "tasks:create", // Admin can create tasks
     "communications",
     "analytics-hub",
     "users",
@@ -32,6 +33,7 @@ export const PERMISSIONS = {
     "campaigns",
     "pipeline",
     "tasks",
+    // Manager CANNOT create tasks (only Admin can)
     "communications",
     "analytics-hub",
     "users",
@@ -44,6 +46,7 @@ export const PERMISSIONS = {
     "campaigns",
     "pipeline",
     "tasks",
+    // Sales CANNOT create tasks (only Admin can)
     "communications",
     "analytics-hub",
     "settings",
@@ -53,6 +56,7 @@ export const PERMISSIONS = {
     "customers",
     // RBAC-01: Removed "campaigns" - Customer Support doesn't have backend access
     "tasks",
+    // Support CANNOT create tasks (only Admin can)
     "communications",
     "settings",
   ],

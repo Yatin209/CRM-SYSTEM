@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import Button from "../common/Button.jsx";
@@ -24,7 +24,7 @@ const schema = z.object({
   priority: z.string(),
   industry: z.string(),
   address: z.string().min(4, "Address is required"),
-  value: z.coerce.number().min(1, "Value is required"),
+  value: z.coerce.number().min(0, "Value must be non-negative"),
   ownerId: z.string(),
   nextFollowUp: z.string(),
   expectedClose: z.string(),
@@ -35,9 +35,10 @@ const schema = z.object({
 // Dashboard "Add Lead" quick action, so both go through the same
 // validation, API calls, and business logic (no divergent duplicate forms).
 export default function LeadFormModal({ open, onClose, editing = null }) {
-  const { users, addLead, updateLead } = useCrmData();
+  const { users, addLead, updateLead, leads } = useCrmData();
+  const [emailWarning, setEmailWarning] = useState("");
   const salesUsers = users.filter(
-    (user) => user.role !== "Customer Support Executive",
+    (user) => user.role !== "Customer Support Executive" && user.status === "Active",
   );
 
   const {
@@ -111,7 +112,29 @@ export default function LeadFormModal({ open, onClose, editing = null }) {
 
   function close() {
     reset();
+    setEmailWarning("");
     onClose();
+  }
+
+  function handleEmailBlur(e) {
+    const email = e.target.value.trim().toLowerCase();
+    if (!email) {
+      setEmailWarning("");
+      return;
+    }
+    
+    // Check for duplicate email in existing leads (excluding current lead being edited)
+    const duplicate = leads.find(
+      (lead) => 
+        lead.email.toLowerCase() === email && 
+        (!editing || (lead.id !== editing.id && lead._id !== editing._id))
+    );
+    
+    if (duplicate) {
+      setEmailWarning(`⚠️ This email is already used by lead: ${duplicate.name} (${duplicate.company})`);
+    } else {
+      setEmailWarning("");
+    }
   }
 
   async function onSubmit(values) {
@@ -139,7 +162,12 @@ export default function LeadFormModal({ open, onClose, editing = null }) {
             <input {...register("company")} />
           </FormField>
           <FormField label="Email" error={errors.email}>
-            <input {...register("email")} />
+            <input {...register("email")} onBlur={handleEmailBlur} />
+            {emailWarning && (
+              <small style={{ color: "var(--amber)", marginTop: "4px", display: "block" }}>
+                {emailWarning}
+              </small>
+            )}
           </FormField>
           <FormField label="Mobile" error={errors.phone}>
             <input {...register("phone")} />
@@ -148,7 +176,7 @@ export default function LeadFormModal({ open, onClose, editing = null }) {
             <input {...register("source")} />
           </FormField>
           <FormField label="Value" error={errors.value}>
-            <input type="number" {...register("value")} />
+            <input type="number" min="0" step="0.01" {...register("value")} />
           </FormField>
           <FormField label="Status" error={errors.status}>
             <select {...register("status")}>

@@ -12,6 +12,11 @@ import { successResponse } from "./utils/apiResponse.js";
 
 const app = express();
 
+// SEC-FIX-001: Define allowed origins for CORS
+const allowedOrigins = env.allowedOrigins 
+  ? env.allowedOrigins.split(',').map(origin => origin.trim())
+  : [env.clientOrigin];
+
 app.use(helmet());
 
 app.use(

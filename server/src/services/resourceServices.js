@@ -68,6 +68,57 @@ export const customerService = {
       payload = { ...payload, email };
     }
     return baseCustomerService.update(id, payload, actorId);
+  },
+
+  // DB-FIX-003 & DB-FIX-004: Prevent customer deletion if related records exist
+  async remove(id) {
+    if (isMongoReady()) {
+      // Check for related records before deletion
+      const commCount = await Communication.countDocuments({ customer: id });
+      const followUpCount = await FollowUp.countDocuments({ customer: id });
+      const campaignCount = await Campaign.countDocuments({ customer: id });
+      
+      if (commCount > 0 || followUpCount > 0) {
+        const error = new Error(
+          `Cannot delete customer. It has ${commCount} communication(s) and ` +
+          `${followUpCount} follow-up(s). Please delete those records first.`
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+      
+      // Nullify campaign references (safe since campaigns handle null gracefully)
+      if (campaignCount > 0) {
+        await Campaign.updateMany(
+          { customer: id },
+          { $set: { customer: null } }
+        );
+      }
+    } else {
+      // In-memory mode
+      const { findMemory, updateMemory } = await import("../data/memoryStore.js");
+      const communications = findMemory("communications", (c) => c.customer === id);
+      const followUps = findMemory("followUps", (f) => f.customer === id);
+      const campaigns = findMemory("campaigns", (c) => c.customer === id);
+      
+      if (communications.length > 0 || followUps.length > 0) {
+        const error = new Error(
+          `Cannot delete customer. It has ${communications.length} communication(s) and ` +
+          `${followUps.length} follow-up(s). Please delete those records first.`
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+      
+      // Nullify campaign references
+      if (campaigns.length > 0) {
+        campaigns.forEach((campaign) => {
+          updateMemory("campaigns", campaign.id, { customer: null }, null);
+        });
+      }
+    }
+    
+    return baseCustomerService.remove(id);
   }
 };
 
@@ -146,6 +197,40 @@ export const userService = {
       },
       actorId
     );
+  },
+
+  // DB-FIX-001: Prevent user deletion if related records exist
+  async remove(id) {
+    if (isMongoReady()) {
+      // Check for related records before deletion
+      const notificationCount = await Notification.countDocuments({ user: id });
+      const customerCount = await Customer.countDocuments({ salesExecutive: id });
+      
+      if (notificationCount > 0 || customerCount > 0) {
+        const error = new Error(
+          `Cannot delete user. User has ${notificationCount} notification(s) and ` +
+          `${customerCount} customer(s) assigned. Please reassign or delete those records first.`
+        );
+        error.statusCode = 409; // Conflict
+        throw error;
+      }
+    } else {
+      // In-memory mode: check for related records
+      const { findMemory } = await import("../data/memoryStore.js");
+      const notifications = findMemory("notifications", (n) => n.user === id);
+      const customers = findMemory("customers", (c) => c.salesExecutive === id);
+      
+      if (notifications.length > 0 || customers.length > 0) {
+        const error = new Error(
+          `Cannot delete user. User has ${notifications.length} notification(s) and ` +
+          `${customers.length} customer(s) assigned. Please reassign or delete those records first.`
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+    }
+    
+    return baseUserService.remove(id);
   },
 
   // QUAL-10: Override update to propagate name changes to denormalized owner fields

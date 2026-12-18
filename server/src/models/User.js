@@ -60,6 +60,17 @@ const userSchema = new mongoose.Schema(
       default: 0,
     },
 
+    // PHASE 6 FIX (SEC-003): Account lockout mechanism
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+    },
+
+    lockoutUntil: {
+      type: Date,
+      default: null,
+    },
+
     ...auditFields,
   },
   schemaOptions,

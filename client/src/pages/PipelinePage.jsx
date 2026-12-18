@@ -249,8 +249,17 @@ function PipelinePage() {
             <article
               key={column.stage}
               className="pipeline-column"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => onDrop(event, column.stage)}
+              onDragOver={(event) => {
+                event.preventDefault();
+                event.currentTarget.classList.add("drag-over");
+              }}
+              onDragLeave={(event) => {
+                event.currentTarget.classList.remove("drag-over");
+              }}
+              onDrop={(event) => {
+                event.currentTarget.classList.remove("drag-over");
+                onDrop(event, column.stage);
+              }}
             >
               <div className={`pipeline-head ${meta.colorClass}`}>
                 <strong>{column.stage}</strong>
@@ -268,9 +277,13 @@ function PipelinePage() {
                     key={lead.id}
                     className="deal-card"
                     draggable
-                    onDragStart={(event) =>
-                      event.dataTransfer.setData("text/plain", lead.id)
-                    }
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData("text/plain", lead.id);
+                      event.currentTarget.classList.add("dragging");
+                    }}
+                    onDragEnd={(event) => {
+                      event.currentTarget.classList.remove("dragging");
+                    }}
                   >
                     <div className="deal-card-head">
                       <strong>{lead.company}</strong>

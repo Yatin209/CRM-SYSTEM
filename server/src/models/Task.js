@@ -15,6 +15,11 @@ const taskSchema = new mongoose.Schema(
   schemaOptions
 );
 
+// Virtual field for overdue status
+taskSchema.virtual('isOverdue').get(function() {
+  return this.status !== 'Completed' && this.dueDate < new Date();
+});
+
 taskSchema.index({ title: "text", relatedTo: "text", assignee: "text" });
 
 export default mongoose.model("Task", taskSchema);

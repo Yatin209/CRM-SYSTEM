@@ -18,7 +18,7 @@ const leadSchema = new mongoose.Schema(
     priority: { type: String, enum: ["High", "Medium", "Low"], default: "Medium", index: true },
     industry: { type: String, default: "Other", index: true },
     address: { type: String, default: "" },
-    value: { type: Number, default: 0, min: 0 },
+    value: { type: Number, default: 0, min: 0, validate: { validator: v => v >= 0, message: 'Lead value must be non-negative' } },
     ownerId: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     owner: { type: String, required: true, index: true },
     nextFollowUp: { type: Date },

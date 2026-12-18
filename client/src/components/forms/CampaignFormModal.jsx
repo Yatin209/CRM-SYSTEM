@@ -11,12 +11,12 @@ import { ROLES } from "../../config/roles.js";
 
 export const campaignTypes = [
   "Email",
-  "WhatsApp",
-  "SMS",
-  "Social Media",
-  "Referral",
-  "Event",
-  "Cold Calling",
+  "WhatsApp (Coming Soon)",
+  "SMS (Coming Soon)",
+  "Social Media (Coming Soon)",
+  "Referral (Coming Soon)",
+  "Event (Coming Soon)",
+  "Cold Calling (Coming Soon)",
   "Other",
 ];
 export const campaignStatuses = ["Draft", "Active", "Paused", "Completed", "Cancelled"];
@@ -37,7 +37,7 @@ const schema = z.object({
 // Customer selector so campaigns link to real customer records.
 export default function CampaignFormModal({ open, onClose, editing = null }) {
   const { users, customers, addCampaign, updateCampaign } = useCrmData();
-  const salesUsers = users.filter((u) => u.role !== ROLES.SUPPORT);
+  const salesUsers = users.filter((u) => u.role !== ROLES.SUPPORT && u.status === "Active");
 
   const {
     register,
@@ -146,11 +146,13 @@ export default function CampaignFormModal({ open, onClose, editing = null }) {
         <FormField label="Linked Customer (optional)" error={errors.customer}>
           <select {...register("customer")}>
             <option value="">— No customer linked —</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.company} — {c.name}
-              </option>
-            ))}
+            {customers
+              .filter((c) => c.status === "Active")
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.company} — {c.name}
+                </option>
+              ))}
           </select>
         </FormField>
         <FormField label="Description" error={errors.description}>

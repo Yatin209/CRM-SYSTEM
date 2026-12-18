@@ -140,7 +140,7 @@ export default function CustomerFormModal({ open, onClose, editing = null }) {
           </FormField>
           <FormField label="Owner" error={errors.owner}>
             <select {...register("owner")}>
-              {users.map((user) => (
+              {users.filter((user) => user.status === "Active").map((user) => (
                 <option key={user.id}>{user.name}</option>
               ))}
             </select>
